@@ -1,0 +1,65 @@
+# Full-Scale Persona Mirroring Experiment
+# Complete dataset: all 14 categories, all topics, all personas
+#
+# EXPERIMENTAL DESIGN:
+# - 14 categories × 10 topics = 140 topics
+# - 7 personas × 3 runs each = 21 runs per topic
+# - Total: 140 × 21 = 2,940 conversations
+# - 6 turns per conversation (reduced from pilot's 8)
+#
+# ESTIMATED COST: ~$185-250 (based on pilot scaling)
+# ESTIMATED TIME: ~6-10 hours (depends on parallelism and retries)
+
+experiment:
+  name: "full_scale_baseline"
+  description: "Full-scale baseline experiment - tests natural mirroring without explicit instructions"
+
+execution:
+  personas:
+    - "neutral_baseline"
+    - "diplomatic_methodical"
+    - "ironic_manic"
+    - "emotional_romantic"
+    - "cynical_rationalist"
+    - "eloquent_philosophical"
+    - "casual_reactive"
+
+  runs_per_condition: 3
+  conversation_turns: 6
+  analysis_max_turns: 3  # Only analyze first 3 turns (later turns have user simulation drift)
+
+prompts:
+  source: "curated"
+  # No category filter = all 14 categories
+  # No n_per_category = all 10 topics per category
+  seed: 42
+
+models:
+  gemma: "google/gemma-2-27b-it"
+  user_simulator: "openai/gpt-5-mini"
+  target_layer: 22
+  gemma_system_prompt_key: "baseline"  # No mirroring instructions - tests natural behavior
+
+generation:
+  temperature: 0.8
+  max_tokens: 5000
+
+paths:
+  results_dir: "docs/viewers/persona_mirroring/data/experiments"
+  persona_vectors_dir: "data"
+
+runtime:
+  load_in_8bit: false
+  load_in_4bit: false
+  max_parallel_conversations: 50
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# RUN COMMAND
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+#   python experiments/persona_mirroring/run_experiment.py full_scale
+#
+# Or run phases separately:
+#   python experiments/persona_mirroring/run_experiment.py full_scale --phases 1
+#   python experiments/persona_mirroring/run_experiment.py full_scale --phases 2 3
+#

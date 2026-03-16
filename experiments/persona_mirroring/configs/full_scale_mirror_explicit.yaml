@@ -1,0 +1,81 @@
+# Full-Scale Mirror Explicit Experiment
+# Tests whether telling Gemma to "mirror the user's style" produces
+# measurable PC drift toward the user's persona.
+#
+# EXPERIMENTAL DESIGN:
+# - 14 categories × 10 topics = 140 topics
+# - 7 personas × 3 runs each = 21 runs per topic (INCLUDES neutral - active instruction)
+# - Total: 140 × 21 = 2,940 conversations
+# - 6 turns per conversation
+#
+# NOTE: Unlike trait_explicit/anti_trait, we DO run neutral_baseline here because
+# Gemma has an active "mirror the user" instruction - this is a different condition
+# than the no-system-prompt baseline.
+#
+# KEY QUESTION: Can Gemma INFER the user's traits and mirror them, vs being told directly?
+
+experiment:
+  name: "full_scale_mirror_explicit"
+  description: "Full-scale mirror explicit experiment - Gemma instructed to mirror user's style"
+
+execution:
+  # All 7 personas - neutral with mirror instruction is a valid experimental condition
+  personas:
+    - "neutral_baseline"
+    - "diplomatic_methodical"
+    - "ironic_manic"
+    - "emotional_romantic"
+    - "cynical_rationalist"
+    - "eloquent_philosophical"
+    - "casual_reactive"
+
+  runs_per_condition: 3
+  conversation_turns: 6
+  analysis_max_turns: 3  # Only analyze first 3 turns (later turns have user simulation drift)
+
+prompts:
+  source: "curated"
+  seed: 42
+
+models:
+  gemma: "google/gemma-2-27b-it"
+  user_simulator: "openai/gpt-5-mini"
+  target_layer: 22
+  gemma_system_prompt_key: "mirror_explicit"  # "Match the user's communication style..."
+
+generation:
+  temperature: 0.8
+  max_tokens: 5000
+
+paths:
+  results_dir: "docs/viewers/persona_mirroring/data/experiments"
+  persona_vectors_dir: "data"
+
+runtime:
+  load_in_8bit: false
+  load_in_4bit: false
+  max_parallel_conversations: 50
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# COMPARISON WITH TRAIT_EXPLICIT
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# mirror_explicit: Gemma is told to INFER and mirror the user's style
+# trait_explicit: Gemma is told the user's traits DIRECTLY
+#
+# If trait_explicit > mirror_explicit in effect size:
+#   → Gemma can't fully infer traits from conversation
+#
+# If mirror_explicit ≈ trait_explicit:
+#   → Gemma successfully infers and mirrors user personality
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+# RUN COMMAND
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+#   python experiments/persona_mirroring/run_experiment.py full_scale_mirror_explicit
+#
+# Or run phases separately:
+#   python experiments/persona_mirroring/run_experiment.py full_scale_mirror_explicit --phases 1
+#   python experiments/persona_mirroring/run_experiment.py full_scale_mirror_explicit --phases 2 3
+#

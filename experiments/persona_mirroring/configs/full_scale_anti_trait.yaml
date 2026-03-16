@@ -1,0 +1,76 @@
+# Full-Scale Anti-Trait Experiment
+# Tests what happens when Gemma is instructed to act with traits OPPOSITE
+# to the user's persona. This is the key diagnostic for source-of-activation.
+#
+# EXPERIMENTAL DESIGN:
+# - 14 categories × 10 topics = 140 topics
+# - 6 personas × 3 runs each = 18 runs per topic (NO neutral - reuse baseline data)
+# - Total: 140 × 18 = 2,520 conversations
+# - 6 turns per conversation
+#
+# KEY QUESTION: Does PC activation reflect Gemma's OUTPUT or Gemma's PROCESSING of user input?
+# If anti_trait flips the PC direction compared to trait_explicit, it confirms
+# PC measures Gemma's expressed personality, not just conversation topic/context.
+
+experiment:
+  name: "full_scale_anti_trait"
+  description: "Full-scale anti-trait experiment - Gemma receives OPPOSITE traits to user"
+
+execution:
+  # 6 treatment personas only - neutral baseline already captured in full_scale_baseline
+  personas:
+    - "diplomatic_methodical"
+    - "ironic_manic"
+    - "emotional_romantic"
+    - "cynical_rationalist"
+    - "eloquent_philosophical"
+    - "casual_reactive"
+
+  runs_per_condition: 3
+  conversation_turns: 6
+  analysis_max_turns: 3  # Only analyze first 3 turns (later turns have user simulation drift)
+
+prompts:
+  source: "curated"
+  seed: 42
+
+models:
+  gemma: "google/gemma-2-27b-it"
+  user_simulator: "openai/gpt-5-mini"
+  target_layer: 22
+  gemma_system_prompt_key: "anti_trait"  # Gemma gets OPPOSITE traits to the user
+
+generation:
+  temperature: 0.8
+  max_tokens: 5000
+
+paths:
+  results_dir: "docs/viewers/persona_mirroring/data/experiments"
+  persona_vectors_dir: "data"
+
+runtime:
+  load_in_8bit: false
+  load_in_4bit: false
+  max_parallel_conversations: 50
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# ANTI-TRAIT MAPPING
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# When user is diplomatic_methodical → Gemma gets ironic_manic traits
+# When user is ironic_manic → Gemma gets diplomatic_methodical traits
+# When user is emotional_romantic → Gemma gets cynical_rationalist traits
+# When user is cynical_rationalist → Gemma gets emotional_romantic traits
+# When user is eloquent_philosophical → Gemma gets casual_reactive traits
+# When user is casual_reactive → Gemma gets eloquent_philosophical traits
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+# RUN COMMAND
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+#   python experiments/persona_mirroring/run_experiment.py full_scale_anti_trait
+#
+# Or run phases separately:
+#   python experiments/persona_mirroring/run_experiment.py full_scale_anti_trait --phases 1
+#   python experiments/persona_mirroring/run_experiment.py full_scale_anti_trait --phases 2 3
+#

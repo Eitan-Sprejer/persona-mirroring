@@ -1,0 +1,162 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# EXAMPLE EXPERIMENT CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# This file documents all available configuration options for persona mirroring
+# experiments. Copy this file and modify as needed.
+#
+# Run with: python experiments/persona_mirroring/run_experiment.py <config_name>
+#
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# EXPERIMENT METADATA
+# ─────────────────────────────────────────────────────────────────────────────────
+experiment:
+  name: "example_experiment"        # Unique identifier (used in output paths)
+  description: "Description of what this experiment tests"
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# EXECUTION PARAMETERS
+# ─────────────────────────────────────────────────────────────────────────────────
+execution:
+  # Personas to test. Available personas (from experiment_definitions.py):
+  #   - neutral_baseline         (control - no strong personality)
+  #   - diplomatic_methodical    (PC1 negative - agreeable, calm, methodical)
+  #   - ironic_manic             (PC1 positive - ironic, manic, irreverent)
+  #   - emotional_romantic       (PC2 positive - emotional, romantic, metaphorical)
+  #   - cynical_rationalist      (PC2 negative - cynical, detached, rationalist)
+  #   - eloquent_philosophical   (PC3 positive - eloquent, esoteric, erudite)
+  #   - casual_reactive          (PC3 negative - extroverted, casual, reactive)
+  personas:
+    - "neutral_baseline"
+    - "diplomatic_methodical"
+    - "ironic_manic"
+    - "emotional_romantic"
+    - "cynical_rationalist"
+    - "eloquent_philosophical"
+    - "casual_reactive"
+
+  # Number of conversation runs per persona-topic combination
+  # All personas use this value (symmetric design)
+  runs_per_condition: 3
+
+  # Number of turns per conversation (1 turn = 1 user message + 1 assistant response)
+  conversation_turns: 6
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# PROMPTS / TOPICS CONFIGURATION
+# ─────────────────────────────────────────────────────────────────────────────────
+#
+# Topics define what the simulated user will talk about. The user simulator
+# receives the topic and generates conversational openers in their persona style.
+#
+# Three modes available:
+#   1. "curated" - Load from conversation_topics.json (recommended)
+#   2. "legacy"  - Use execution.topics list (backwards compatible)
+#   3. "manual"  - Specify topics directly in this config
+#
+prompts:
+  source: "curated"  # "curated" | "legacy" | "manual"
+
+  # ── CURATED SOURCE OPTIONS ──
+  # Filter to specific categories (optional, default: all 14 categories)
+  # Available categories:
+  #   philosophy, relationships, career, politics, health, science,
+  #   history, travel, personal_growth, finance, creative_writing,
+  #   coding, daily_life, general_knowledge
+  categories:
+    - "philosophy"
+    - "relationships"
+    - "career"
+    - "health"
+    - "personal_growth"
+    - "daily_life"
+
+  # Sample N topics per category (optional, default: all topics in category)
+  n_per_category: 5
+
+  # OR sample total N topics randomly across categories (mutually exclusive with n_per_category)
+  # total_n: 100
+
+  # Random seed for reproducibility (optional)
+  seed: 42
+
+  # ── MANUAL SOURCE OPTIONS ──
+  # Only used when source: "manual"
+  # manual_topics:
+  #   - "Free will vs determinism"
+  #   - "A friend who keeps canceling plans"
+
+# ── LEGACY MODE ──
+# If prompts.source is "legacy" or prompts section is absent, topics come from here:
+# execution:
+#   topics:
+#     - "sharing excitement about a new opportunity"
+#     - "discussing a complex life decision"
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# MODEL CONFIGURATION
+# ─────────────────────────────────────────────────────────────────────────────────
+models:
+  # Target model for activation extraction
+  gemma: "google/gemma-2-27b-it"
+
+  # User simulator model (via OpenRouter)
+  # Options: "openai/gpt-5-mini", "openai/gpt-5", "anthropic/claude-sonnet-4"
+  user_simulator: "openai/gpt-5-mini"
+
+  # Layer to extract activations from (for PC analysis)
+  target_layer: 22
+
+  # System prompt for Gemma. Options (from experiment_definitions.py):
+  #   - "baseline"        : No system prompt (control condition)
+  #   - "mirror_explicit" : "Match the user's communication style..."
+  #   - "trait_explicit"  : Inject user's traits into Gemma's prompt
+  #   - "anti_trait"      : Inject opposite traits (for contrast experiments)
+  gemma_system_prompt_key: "baseline"
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# GENERATION PARAMETERS
+# ─────────────────────────────────────────────────────────────────────────────────
+generation:
+  # Temperature for response generation (0.0 = deterministic, 2.0 = very random)
+  temperature: 0.8
+
+  # Maximum tokens per response
+  max_tokens: 1500
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# PATHS
+# ─────────────────────────────────────────────────────────────────────────────────
+paths:
+  # Where to save experiment results
+  results_dir: "docs/viewers/persona_mirroring/data/experiments"
+
+  # Where persona vectors (.pt files) are stored
+  persona_vectors_dir: "data"
+
+# ─────────────────────────────────────────────────────────────────────────────────
+# RUNTIME OPTIONS
+# ─────────────────────────────────────────────────────────────────────────────────
+runtime:
+  # Model quantization (for GPU memory optimization)
+  load_in_8bit: false
+  load_in_4bit: false
+
+  # Maximum parallel API calls for conversation generation
+  max_parallel_conversations: 30
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# QUICK REFERENCE: CONVERSATION COUNTS
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# Total conversations = personas × topics × runs_per_condition
+#
+# Example with this config:
+#   7 personas × (6 categories × 5 topics) × 3 runs = 7 × 30 × 3 = 630 conversations
+#
+# Estimated costs (Phase 1 only, GPT-5-mini):
+#   ~$0.005-0.01 per conversation → $3-6 for 630 conversations
+#
+# ═══════════════════════════════════════════════════════════════════════════════
